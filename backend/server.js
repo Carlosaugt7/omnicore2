@@ -74,7 +74,7 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // ─────────────────────────────────────────────────────────────
@@ -144,6 +144,9 @@ app.use((_req, res) => {
 // Global error handler
 // ─────────────────────────────────────────────────────────────
 app.use((err, _req, res, _next) => {
+  if (err.type === 'entity.too.large' || err.status === 413) {
+    return res.status(413).json({ success: false, error: 'Imagem ou payload muito grande (limite de 10MB).' });
+  }
   logger.error({ err }, 'unhandled error');
   res.status(500).json({ error: 'Internal server error' });
 });

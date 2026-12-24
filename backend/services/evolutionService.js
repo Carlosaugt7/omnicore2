@@ -86,14 +86,27 @@ async function sendMediaMessage(settings, phone, mediaUrl, caption = '') {
   const formattedPhone = formatPhone(phone);
   const number = `${formattedPhone}@s.whatsapp.net`;
 
+  let media = mediaUrl;
+  let mimetype = 'image/jpeg';
+  let fileName = 'aviso_imagem.jpg';
+
+  const dataUrlMatch = /^data:([^;]+);base64,(.+)$/s.exec(mediaUrl);
+  if (dataUrlMatch) {
+    mimetype = dataUrlMatch[1];
+    media = dataUrlMatch[2];
+    const ext = mimetype.split('/')[1]?.split('+')[0] || 'jpg';
+    fileName = `aviso_imagem.${ext === 'jpeg' ? 'jpg' : ext}`;
+  }
+
   const { data } = await client.post(
     `/message/sendMedia/${settings.evolution_instance}`,
     {
       number,
-      media: mediaUrl,
+      media,
       mediatype: 'image',
+      mimetype,
       caption: caption || '',
-      fileName: 'aviso_imagem.jpg',
+      fileName,
     }
   );
 

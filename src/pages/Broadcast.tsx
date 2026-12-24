@@ -1033,6 +1033,9 @@ export default function Broadcast() {
                   <div className="min-w-0 pr-2">
                     <p className="truncate font-medium">{log.clientName}</p>
                     <p className="text-[10px] text-muted-foreground font-mono">{log.phone}</p>
+                    {log.status === 'failed' && log.error && (
+                      <p className="text-[10px] text-red-500 truncate mt-0.5" title={log.error}>{log.error}</p>
+                    )}
                   </div>
                   <div className="shrink-0">
                     {log.status === 'pending' && <Badge variant="outline" className="text-[10px] text-muted-foreground">Pendente</Badge>}

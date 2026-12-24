@@ -9,6 +9,24 @@ const {
   saveReminderLog,
 } = require('../services/evolutionService');
 const { requireAuth } = require('../middleware/auth');
+const { logger } = require('../lib/logger');
+
+function extractEvolutionError(err) {
+  const data = err.response?.data;
+  const rawMessage =
+    data?.response?.message ||
+    data?.message ||
+    data?.error ||
+    err.message;
+
+  if (Array.isArray(rawMessage)) {
+    return rawMessage.map(item => (typeof item === 'string' ? item : JSON.stringify(item))).join('; ');
+  }
+  if (rawMessage && typeof rawMessage === 'object') {
+    return JSON.stringify(rawMessage);
+  }
+  return rawMessage || 'Failed to send WhatsApp message';
+}
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/whatsapp/send-single
@@ -92,7 +110,8 @@ router.post('/send-single', requireAuth, async (req, res) => {
 
     return res.json({ success: true, messageId: result?.key?.id || null });
   } catch (err) {
-    const errorMsg = err.response?.data?.message || err.message;
+    const errorMsg = extractEvolutionError(err);
+    logger.error({ clientId: client.id, templateType, status: err.response?.status, errorMsg }, 'whatsapp: send-single failed');
 
     await saveReminderLog({
       userId,
@@ -182,7 +201,8 @@ router.post('/send-broadcast', requireAuth, async (req, res) => {
 
     return res.json({ success: true, messageId: result?.key?.id || null });
   } catch (err) {
-    const errorMsg = err.response?.data?.message || err.message;
+    const errorMsg = extractEvolutionError(err);
+    logger.error({ clientId: client.id, status: err.response?.status, errorMsg }, 'whatsapp: send-broadcast failed');
 
     await saveReminderLog({
       userId,
