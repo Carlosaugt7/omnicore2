@@ -15,6 +15,7 @@ const resellerRoutes = require('./routes/resellers');
 const panelRoutes = require('./routes/panels');
 const reportRoutes = require('./routes/reports');
 const backupRoutes = require('./routes/backup');
+const zenithIntegrationRoutes = require('./routes/zenithIntegration');
 
 // ─────────────────────────────────────────────────────────────
 // Validate required environment variables
@@ -132,6 +133,7 @@ app.use('/api/resellers', resellerRoutes);
 app.use('/api/panels', panelRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/backup', backupRoutes);
+app.use('/api/v1/integrations/zenith', zenithIntegrationRoutes);
 
 // ─────────────────────────────────────────────────────────────
 // 404 handler

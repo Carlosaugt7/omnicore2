@@ -127,26 +127,34 @@ export default function Financial() {
     if (!user) return;
     setLoading(true);
     const fd = new FormData(e.currentTarget);
+    const nextStatus = (fd.get('status') as string) || 'pendente';
+    const resolvedPaidAt =
+      nextStatus === 'pago'
+        ? (editingTx?.status === 'pago' && editingTx?.paid_at ? editingTx.paid_at : new Date().toISOString())
+        : null;
+
     const payload = {
       client_name: (fd.get('client_name') as string) || null,
       plan: (fd.get('plan') as string) || null,
       value: fd.get('value') ? parseFloat(fd.get('value') as string) : null,
       type: editingTx ? (fd.get('type') as string) : dialogType,
-      status: (fd.get('status') as string) || 'pendente',
+      status: nextStatus,
       due_date: (fd.get('due_date') as string) || null,
-      paid_at: (fd.get('status') as string) === 'pago' ? new Date().toISOString() : null,
+      paid_at: resolvedPaidAt,
       description: (fd.get('description') as string) || null,
       user_id: user.id,
     };
 
-    if (editingTx) {
-      const { error } = await supabase.from('transactions').update(payload).eq('id', editingTx.id);
-      if (error) toast.error(error.message); else toast.success('Transação atualizada!');
-    } else {
-      const { error } = await supabase.from('transactions').insert(payload);
-      if (error) toast.error(error.message); else toast.success('Transação adicionada!');
-    }
+    const { error } = editingTx
+      ? await supabase.from('transactions').update(payload).eq('id', editingTx.id)
+      : await supabase.from('transactions').insert(payload);
+
     setLoading(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(editingTx ? 'Transação atualizada!' : 'Transação adicionada!');
     setDialogOpen(false);
     setEditingTx(null);
     load();
@@ -160,8 +168,13 @@ export default function Financial() {
   const checkDuplicates = async () => {
     if (!user) return;
     setCheckingDupes(true);
-    // Fetch all transactions, group in JS
-    const { data } = await supabase.from('transactions').select('id, client_id, due_date, type').eq('user_id', user.id);
+    // Fetch all transactions with deterministic ordering (oldest kept)
+    const { data } = await supabase
+      .from('transactions')
+      .select('id, client_id, due_date, type, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true });
     if (!data) { setCheckingDupes(false); return; }
 
     const groups: Record<string, string[]> = {};
