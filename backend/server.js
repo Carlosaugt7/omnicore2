@@ -34,6 +34,7 @@ const FRONTEND_URL = process.env.FRONTEND_URL;
 // Origens permitidas — produção + dev local
 const ALLOWED_ORIGINS = [
   FRONTEND_URL,
+  process.env.ZENITH_FRONTEND_URL || 'https://zenith.rsconsultoria.pro',
   'http://localhost:8080',
   'http://127.0.0.1:8080',
   'http://10.10.1.28:8080',
@@ -161,6 +162,7 @@ const { supabase } = require('./lib/supabase');
 const { runJobForUser, runWithConcurrency } = require('./services/schedulerService');
 const { processScheduledReports } = require('./services/reportService');
 const { processScheduledBackups } = require('./services/backupService');
+const { processZenithOutboxSync } = require('./services/zenithSyncWorker');
 
 /**
  * Returns the current HH:MM in a given IANA timezone.
@@ -244,7 +246,15 @@ function initScheduler() {
     });
   });
 
-  logger.info('scheduler: cron registered (checks every minute per user timezone)');
+  // Worker de sincronização financeira OmniCore2 -> Zenith (a cada 5 minutos)
+  cron.schedule('*/5 * * * *', async () => {
+    await processZenithOutboxSync();
+  });
+  setTimeout(() => {
+    processZenithOutboxSync();
+  }, 10000);
+
+  logger.info('scheduler: cron registered (checks every minute per user timezone + 5m Zenith sync)');
 }
 
 // ─────────────────────────────────────────────────────────────

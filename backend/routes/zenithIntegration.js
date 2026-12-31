@@ -3,6 +3,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { createClient } = require('@supabase/supabase-js');
 const { logger } = require('../lib/logger');
+const { processZenithOutboxSync } = require('../services/zenithSyncWorker');
 
 const router = express.Router();
 
@@ -174,6 +175,22 @@ router.post('/ack', requireIntegrationScope('ack:finance'), async (req, res) => 
     acked_count: ackedIds.length,
     acked_event_ids: ackedIds,
   });
+});
+
+/**
+ * POST /api/v1/integrations/zenith/trigger
+ * Aciona o worker local do VPS sob demanda (sem expor dados financeiros nem segredos).
+ */
+router.post('/trigger', async (_req, res) => {
+  if (!process.env.ZENITH_SUPABASE_URL || !process.env.ZENITH_SUPABASE_SERVICE_ROLE_KEY) {
+    return res.status(503).json({
+      status: 'not_configured',
+      error: 'Defina ZENITH_SUPABASE_URL e ZENITH_SUPABASE_SERVICE_ROLE_KEY no ambiente do backend OmniCore2.',
+    });
+  }
+
+  await processZenithOutboxSync();
+  return res.json({ ok: true, triggered: true });
 });
 
 module.exports = router;
