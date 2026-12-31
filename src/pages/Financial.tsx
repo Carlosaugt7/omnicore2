@@ -74,10 +74,10 @@ export default function Financial() {
   const metrics = useMemo(() => {
     if (rpcMetrics) {
       return {
-        toReceive: rpcMetrics.finToReceive,
-        paidThisMonth: rpcMetrics.revenueThisMonth,
-        overdueAmount: rpcMetrics.finOverdue,
-        expenses: rpcMetrics.finExpenses,
+        toReceive: rpcMetrics.finToReceive ?? 0,
+        paidThisMonth: rpcMetrics.revenueThisMonth ?? 0,
+        overdueAmount: rpcMetrics.finOverdue ?? rpcMetrics.overdueValue ?? 0,
+        expenses: rpcMetrics.finExpenses ?? 0,
       };
     }
 

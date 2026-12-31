@@ -8,8 +8,10 @@ export function cn(...inputs: ClassValue[]) {
 // ── Formatação ────────────────────────────────────────────────
 
 /** Formata valor numérico em Real brasileiro (R$ X.XXX,XX) */
-export function formatBRL(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export function formatBRL(value: number | null | undefined): string {
+  const safe = typeof value === 'number' && Number.isFinite(value) ? value : Number(value ?? 0);
+  const normalized = Number.isFinite(safe) ? safe : 0;
+  return normalized.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 /** Retorna string de data YYYY-MM-DD no fuso local */
